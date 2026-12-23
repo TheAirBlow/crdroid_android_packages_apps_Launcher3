@@ -904,7 +904,7 @@ public final class Utilities {
         }
     }
 
-    public static void restart() {
+    public static void restart(Context context) {
         synchronized (sRestartLock) {
             if (sRestartScheduled) {
                 return;
@@ -913,6 +913,8 @@ public final class Utilities {
         }
 
         MAIN_EXECUTOR.getHandler().postDelayed(() -> {
+            // An empty commit waits for apply() writes still in flight, so they survive the exit.
+            LauncherPrefs.getPrefs(context).edit().commit();
             System.exit(0);
         }, WAIT_BEFORE_RESTART);
     }
@@ -1015,6 +1017,11 @@ public final class Utilities {
             return false;
         }
         return ActivityInfo.isResizeableMode(info.resizeMode);
+    }
+
+    /** Whether the freeform service that {@link #startLmoFreeform} talks to is installed. */
+    public static boolean isFreeformAvailable(Context context) {
+        return isPackageInstalled(context, FREEFORM_PACKAGE);
     }
 
     public static void startLmoFreeform(Context context, ComponentName activity,

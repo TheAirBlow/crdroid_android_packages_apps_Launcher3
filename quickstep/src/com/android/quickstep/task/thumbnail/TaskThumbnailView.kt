@@ -231,11 +231,11 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
     }
 
     private fun restoreDefaultAppLockIcon() {
+        defaultAppLockScaleType?.let { appLockIcon.scaleType = it }
         if (appLockIcon.drawable !== defaultAppLockDrawable) {
             appLockIcon.setImageDrawable(defaultAppLockDrawable)
         }
         appLockIcon.imageTintList = defaultAppLockTint
-        defaultAppLockScaleType?.let { appLockIcon.scaleType = it }
     }
 
     private fun resolvePrivacyOverlay(state: TaskThumbnailUiState): PrivacyOverlay {
@@ -260,13 +260,14 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
      */
     private fun drawPrivacyOverlay(overlay: PrivacyOverlay) {
         drawBackground(context.getColor(R.color.recent_app_locked_bg_color))
+        // Scale type first: FixedSizeImageView skips the relayout that would apply it later.
+        appLockIcon.scaleType = ImageView.ScaleType.CENTER
         appLockIcon.setImageResource(
             if (overlay == PrivacyOverlay.AppLock) R.drawable.ic_recent_app_locked
             else R.drawable.ic_recent_camera_locked
         )
         // The vectors carry their own themed fill colour.
         appLockIcon.imageTintList = null
-        appLockIcon.scaleType = ImageView.ScaleType.CENTER
         appLockIcon.isInvisible = false
     }
 

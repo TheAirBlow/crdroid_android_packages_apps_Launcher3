@@ -450,7 +450,7 @@ public interface TaskShortcutFactory {
         public List<SystemShortcut> getShortcuts(RecentsViewContainer container,
                 TaskContainer taskContainer) {
             final Task task  = taskContainer.getTask();
-            if (!task.isDockable) {
+            if (!task.isDockable || !Utilities.isFreeformAvailable(container.asContext())) {
                 return null;
             }
 

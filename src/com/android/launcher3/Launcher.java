@@ -1204,8 +1204,10 @@ public class Launcher extends StatefulActivity<LauncherState>
         mHotseat.setWorkspace(mWorkspace);
 
         if (LauncherPrefs.SHOW_HOTSEAT_BG.get(this)) {
-            mHotseat.setBackgroundResource(R.drawable.bkg_appseat);
-            mHotseat.getBackground().setAlpha(LauncherPrefs.HOTSEAT_OPACITY.get(this) * 255 / 100);
+            // Mutated so the opacity doesn't leak into other users of the shared drawable.
+            Drawable hotseatBackground = getDrawable(R.drawable.bkg_appseat).mutate();
+            hotseatBackground.setAlpha(LauncherPrefs.HOTSEAT_OPACITY.get(this) * 255 / 100);
+            mHotseat.setBackground(hotseatBackground);
         }
 
         // Setup the drag layer

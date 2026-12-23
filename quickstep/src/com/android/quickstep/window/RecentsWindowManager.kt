@@ -378,6 +378,8 @@ constructor(
             layoutInflater.inflate(R.layout.fallback_recents_activity, null) as LauncherRootView
         windowView?.let {
             actionsView = it.findViewById(R.id.overview_actions_view)
+            // Read before init() below, which keeps the reference.
+            memInfoView = it.findViewById(R.id.meminfo)
             val emptyRecentsMessageView =
                 it.findViewById<ViewGroup?>(R.id.empty_recents_message_view)
             recentsView =
@@ -405,7 +407,6 @@ constructor(
             }
             scrimView = it.findViewById(R.id.scrim_view)
             dragLayer = it.findViewById(R.id.drag_layer)
-            memInfoView = it.findViewById(R.id.meminfo)
 
             it.systemUiVisibility =
                 (View.SYSTEM_UI_FLAG_LAYOUT_STABLE or

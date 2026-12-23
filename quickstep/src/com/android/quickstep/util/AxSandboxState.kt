@@ -53,7 +53,7 @@ constructor(
             override fun onAppLockStateChanged(packageName: String, locked: Boolean) {
                 if (packageName.isBlank()) return
                 // Only notify on a real change; every dispatch invalidates the recents list.
-                if (lockCache.put(packageName, locked) != locked) {
+                if (refreshCachedPackage(packageName)) {
                     dispatchChanged()
                 }
             }
@@ -91,12 +91,26 @@ constructor(
     /** May be called from any thread; the first lookup per package is a binder call. */
     fun hasAppLock(packageName: String?, userId: Int): Boolean {
         if (packageName.isNullOrBlank()) return false
-        val cacheKey = "$packageName:$userId"
+        val cacheKey = cacheKey(packageName, userId)
         lockCache[cacheKey]?.let { return it }
         val hasLock = getHasAppLock(packageName, userId)
         lockCache[cacheKey] = hasLock
         return hasLock
     }
+
+    /** Re-reads the cached users of [packageName] and returns whether any of them changed. */
+    private fun refreshCachedPackage(packageName: String): Boolean {
+        val prefix = cacheKey(packageName, userId = null)
+        var changed = false
+        for (key in lockCache.keys.filter { it.startsWith(prefix) }) {
+            val userId = key.substring(prefix.length).toIntOrNull() ?: continue
+            val hasLock = getHasAppLock(packageName, userId)
+            if (lockCache.put(key, hasLock) != hasLock) changed = true
+        }
+        return changed
+    }
+
+    private fun cacheKey(packageName: String, userId: Int?) = "$packageName:${userId ?: ""}"
 
     private fun registerLockListener() {
         val manager = sandboxManager ?: return

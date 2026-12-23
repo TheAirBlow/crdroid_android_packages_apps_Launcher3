@@ -40,7 +40,7 @@ import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.R
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
-import com.android.launcher3.util.Executors.MODEL_EXECUTOR
+import com.android.launcher3.util.Executors.ORDERED_BG_EXECUTOR
 import com.android.launcher3.util.MultiValueAlpha
 import com.android.launcher3.util.NavigationMode
 
@@ -214,7 +214,7 @@ class MemInfoView(context: Context, attrs: AttributeSet?) :
 
     private fun startMemoryMonitoring() {
         if (monitorHandler == null) {
-            monitorHandler = MODEL_EXECUTOR.handler
+            monitorHandler = ORDERED_BG_EXECUTOR.handler
             monitorHandler?.post(worker)
         }
     }
