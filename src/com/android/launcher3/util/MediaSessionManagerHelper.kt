@@ -335,19 +335,25 @@ class MediaSessionManagerHelper private constructor(ctx: Context) {
         helper.sendMediaButtonEvent(event, true)
     }
 
+    // Controls go to the session shown, which may not be the system's current media session.
     fun prevSong() {
-        dispatchMediaKeyWithWakeLockToMediaSession(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        activeController?.transportControls?.skipToPrevious()
+            ?: dispatchMediaKeyWithWakeLockToMediaSession(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
     }
 
     fun nextSong() {
-        dispatchMediaKeyWithWakeLockToMediaSession(KeyEvent.KEYCODE_MEDIA_NEXT)
+        activeController?.transportControls?.skipToNext()
+            ?: dispatchMediaKeyWithWakeLockToMediaSession(KeyEvent.KEYCODE_MEDIA_NEXT)
     }
 
     fun toggleMediaPlaybackState() {
+        val controls = activeController?.transportControls
         if (isMediaPlaying()) {
-            dispatchMediaKeyWithWakeLockToMediaSession(KeyEvent.KEYCODE_MEDIA_PAUSE)
+            controls?.pause()
+                ?: dispatchMediaKeyWithWakeLockToMediaSession(KeyEvent.KEYCODE_MEDIA_PAUSE)
         } else {
-            dispatchMediaKeyWithWakeLockToMediaSession(KeyEvent.KEYCODE_MEDIA_PLAY)
+            controls?.play()
+                ?: dispatchMediaKeyWithWakeLockToMediaSession(KeyEvent.KEYCODE_MEDIA_PLAY)
         }
     }
 

@@ -297,6 +297,8 @@ constructor(
         windowView = layoutInflater.inflate(R.layout.fallback_recents_activity, null)
         windowView?.let {
             actionsView = it.findViewById(R.id.overview_actions_view)
+            // Read before init() below, which keeps the reference.
+            memInfoView = it.findViewById(R.id.meminfo)
             recentsView =
                 it.findViewById<FallbackRecentsView<RecentsWindowManager>?>(R.id.overview_panel)
                     ?.apply {
@@ -319,7 +321,6 @@ constructor(
             }
             scrimView = it.findViewById(R.id.scrim_view)
             dragLayer = it.findViewById(R.id.drag_layer)
-            memInfoView = it.findViewById(R.id.meminfo)
 
             it.systemUiVisibility =
                 (View.SYSTEM_UI_FLAG_LAYOUT_STABLE or

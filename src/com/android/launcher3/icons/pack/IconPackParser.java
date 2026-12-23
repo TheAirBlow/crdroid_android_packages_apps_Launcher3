@@ -26,31 +26,32 @@ class IconPackParser {
 
         int resId = res.getIdentifier("appfilter", "xml", pkg);
         if (resId != 0) {
-            XmlResourceParser parseXml = pm.getXml(pkg, resId, null);
-            while (parseXml.next() != XmlPullParser.END_DOCUMENT) {
-                if (parseXml.getEventType() == XmlPullParser.START_TAG) {
-                    switch (parseXml.getName()) {
-                        case "item":
-                            addItem(parseXml, iconPack);
-                            break;
-                        case "calendar":
-                            addCalendar(parseXml, iconPack);
-                            break;
-                        case "iconback":
-                            addImgsTo(res, pkg, parseXml, iconPack.iconBacks);
-                            break;
-                        case "iconmask":
-                            addImgsTo(res, pkg, parseXml, iconPack.iconMasks);
-                            break;
-                        case "iconupon":
-                            addImgsTo(res, pkg, parseXml, iconPack.iconUpons);
-                            break;
-                        case "scale":
-                            setScale(parseXml, iconPack);
-                            break;
-                        case "dynamic-clock":
-                            addClock(res, pkg, parseXml, iconPack);
-                            break;
+            try (XmlResourceParser parseXml = openXml(pm, pkg, resId)) {
+                while (parseXml.next() != XmlPullParser.END_DOCUMENT) {
+                    if (parseXml.getEventType() == XmlPullParser.START_TAG) {
+                        switch (parseXml.getName()) {
+                            case "item":
+                                addItem(parseXml, iconPack);
+                                break;
+                            case "calendar":
+                                addCalendar(parseXml, iconPack);
+                                break;
+                            case "iconback":
+                                addImgsTo(res, pkg, parseXml, iconPack.iconBacks);
+                                break;
+                            case "iconmask":
+                                addImgsTo(res, pkg, parseXml, iconPack.iconMasks);
+                                break;
+                            case "iconupon":
+                                addImgsTo(res, pkg, parseXml, iconPack.iconUpons);
+                                break;
+                            case "scale":
+                                setScale(parseXml, iconPack);
+                                break;
+                            case "dynamic-clock":
+                                addClock(res, pkg, parseXml, iconPack);
+                                break;
+                        }
                     }
                 }
             }
@@ -95,18 +96,19 @@ class IconPackParser {
                     .flattenToString());
         }
 
-        XmlResourceParser parseXml = pm.getXml(pkg, resId, null);
-        while (parseXml.next() != XmlPullParser.END_DOCUMENT) {
-            if (parseXml.getEventType() != XmlPullParser.START_TAG
-                    || !"item".equals(parseXml.getName())) {
-                continue;
+        try (XmlResourceParser parseXml = openXml(pm, pkg, resId)) {
+            while (parseXml.next() != XmlPullParser.END_DOCUMENT) {
+                if (parseXml.getEventType() != XmlPullParser.START_TAG
+                        || !"item".equals(parseXml.getName())) {
+                    continue;
+                }
+                String drawable = parseXml.getAttributeValue(null, "drawable");
+                String component = parseXml.getAttributeValue(null, "component");
+                if (drawable == null || component == null) continue;
+                ComponentName cn = parseComponent(component);
+                if (cn == null || !launchable.contains(cn.flattenToString())) continue;
+                out.add(drawable);
             }
-            String drawable = parseXml.getAttributeValue(null, "drawable");
-            String component = parseXml.getAttributeValue(null, "component");
-            if (drawable == null || component == null) continue;
-            ComponentName cn = parseComponent(component);
-            if (cn == null || !launchable.contains(cn.flattenToString())) continue;
-            out.add(drawable);
         }
     }
 
@@ -114,16 +116,27 @@ class IconPackParser {
             String xmlResName, LinkedHashSet<String> out) throws IOException, XmlPullParserException {
         int resId = res.getIdentifier(xmlResName, "xml", pkg);
         if (resId == 0) return;
-        XmlResourceParser parseXml = pm.getXml(pkg, resId, null);
-        while (parseXml.next() != XmlPullParser.END_DOCUMENT) {
-            if (parseXml.getEventType() == XmlPullParser.START_TAG
-                    && "item".equals(parseXml.getName())) {
-                String drawable = parseXml.getAttributeValue(null, "drawable");
-                if (drawable != null) {
-                    out.add(drawable);
+        try (XmlResourceParser parseXml = openXml(pm, pkg, resId)) {
+            while (parseXml.next() != XmlPullParser.END_DOCUMENT) {
+                if (parseXml.getEventType() == XmlPullParser.START_TAG
+                        && "item".equals(parseXml.getName())) {
+                    String drawable = parseXml.getAttributeValue(null, "drawable");
+                    if (drawable != null) {
+                        out.add(drawable);
+                    }
                 }
             }
         }
+    }
+
+    /** Opens a pack's XML resource, reporting one that can't be read as a parse error. */
+    private static XmlResourceParser openXml(PackageManager pm, String pkg, int resId)
+            throws XmlPullParserException {
+        XmlResourceParser parser = pm.getXml(pkg, resId, null);
+        if (parser == null) {
+            throw new XmlPullParserException("Can't open xml " + resId + " of " + pkg);
+        }
+        return parser;
     }
 
     private static void addItem(XmlResourceParser parseXml,

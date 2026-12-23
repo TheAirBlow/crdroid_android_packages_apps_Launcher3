@@ -789,6 +789,8 @@ public abstract class RecentsView<
     // Keeps track of task id whose visual state should not be reset
     private int mIgnoreResetTaskId = -1;
     protected boolean mLoadPlanEverApplied;
+    // A task list arrived while this view could not apply it; retried once attached.
+    private boolean mLoadPlanDropped;
 
     // Variables for empty state
     private final Drawable mEmptyIcon;
@@ -869,6 +871,7 @@ public abstract class RecentsView<
     private OverviewActionsView mActionsView;
     private ObjectAnimator mActionsViewAlphaAnimator;
     private float mActionsViewAlphaAnimatorFinalValue;
+    @Nullable
     private MemInfoView mMemInfoView;
 
     @Nullable
@@ -1267,7 +1270,7 @@ public abstract class RecentsView<
 
     public void init(OverviewActionsView actionsView, SplitSelectStateController splitController,
             @Nullable DesktopRecentsTransitionController desktopRecentsTransitionController,
-            MemInfoView memInfoView) {
+            @Nullable MemInfoView memInfoView) {
         mIs3PLauncher = !OverviewComponentObserver.INSTANCE.get(mContext).isHomeAndOverviewSame();
         mActionsView = actionsView;
         mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
@@ -1325,6 +1328,10 @@ public abstract class RecentsView<
         }
         LauncherPrefs.getPrefs(getContext())
                 .registerOnSharedPreferenceChangeListener(mPrefListener);
+        if (mLoadPlanDropped) {
+            mLoadPlanDropped = false;
+            reloadIfNeeded();
+        }
     }
 
     @Override
@@ -2020,6 +2027,8 @@ public abstract class RecentsView<
             // (b/404920951). Prevent crashes by returning immediately.
             Log.d(TAG, "applyLoadPlan - view invalid, isAttachedToWindow: " + isAttachedToWindow()
                     + ", hasScope: " + RecentsDependencies.Companion.hasScope(mContext));
+            // The task views were reset and only a new load plan rebuilds them.
+            mLoadPlanDropped = true;
             return;
         }
         if (mPendingAnimation != null) {
@@ -2041,7 +2050,7 @@ public abstract class RecentsView<
             mPageScrolls = null;
         }
         if (taskGroups == null || taskGroups.isEmpty()) {
-            removeAllTaskViews();
+            removeAllTaskViews(/* keepLocked= */ false);
             onTaskStackUpdated();
             // With all tasks removed, touch handling in PagedView is disabled and we need to reset
             // touch state or otherwise values will be obsolete.
@@ -2274,15 +2283,15 @@ public abstract class RecentsView<
     }
 
     protected void removeAllTaskViews() {
-        LockedTaskManager lockedMgr = LockedTaskManager.getInstance(getContext());
+        removeAllTaskViews(/* keepLocked= */ true);
+    }
+
+    protected void removeAllTaskViews(boolean keepLocked) {
         // This handles an edge case where applyLoadPlan happens during a gesture when the only
         // Task is one with excludeFromRecents, in which case we should not remove it.
         CollectionsKt
-                .filter(getTaskViews(),
-                        taskView -> {
-                            if (taskView.isLocked()) return false;
-                            return !isGestureActive() || !taskView.isRunningTask();
-                        })
+                .filter(getTaskViews(), taskView -> !(keepLocked && taskView.isLocked())
+                        && (!isGestureActive() || !taskView.isRunningTask()))
                 .forEach(this::removeView);
         if (!hasTaskViews()) {
             removeView(mAddDesktopButton);
@@ -2376,7 +2385,9 @@ public abstract class RecentsView<
         // Fade out the actions view quickly (0.1 range)
         float alpha = mapToRange(fullscreenProgress, 0, 0.1f, 1f, 0f, LINEAR);
         mActionsView.getFullscreenAlpha().updateValue(alpha);
-        mMemInfoView.setAlpha(MemInfoView.ALPHA_FS_PROGRESS, alpha);
+        if (mMemInfoView != null) {
+            mMemInfoView.setAlpha(MemInfoView.ALPHA_FS_PROGRESS, alpha);
+        }
 
         if (mEnableOverlap) {
             updatePageOffsets();

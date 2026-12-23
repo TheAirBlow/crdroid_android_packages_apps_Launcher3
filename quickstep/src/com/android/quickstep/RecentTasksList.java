@@ -84,6 +84,8 @@ public class RecentTasksList {
     private final LooperExecutor mMainThreadExecutor;
     private final SystemUiProxy mSysUiProxy;
     private final @Nullable AxSandboxState mSandboxState;
+    // Held so the same instance is removed; each method reference is a new object.
+    private final Runnable mSandboxChangeListener = this::onRecentTasksChanged;
 
     // The list change id, increments as the task list changes in the system
     private int mChangeId;
@@ -190,9 +192,9 @@ public class RecentTasksList {
         tracker.addCloseable(
                 () -> mSysUiProxy.unregisterRecentTasksListener(recentTasksListener));
         if (mSandboxState != null) {
-            mSandboxState.addChangeListener(this::onRecentTasksChanged);
+            mSandboxState.addChangeListener(mSandboxChangeListener);
             tracker.addCloseable(
-                    () -> mSandboxState.removeChangeListener(this::onRecentTasksChanged));
+                    () -> mSandboxState.removeChangeListener(mSandboxChangeListener));
         }
 
         // We may receive onRunningTaskAppeared events later for tasks which have already been

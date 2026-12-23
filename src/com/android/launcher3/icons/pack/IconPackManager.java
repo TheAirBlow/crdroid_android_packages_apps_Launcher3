@@ -154,9 +154,12 @@ public class IconPackManager extends BroadcastReceiver {
     public boolean packContainsActivity(String packPackage, ComponentName componentName) {
         try {
             IconPack pack = mProviders.get(packPackage);
+            if (pack == null) return false;
             IconPack.Data data = pack.getData(mContext.getPackageManager());
             return data.drawables.containsKey(componentName);
-        } catch (PackageManager.NameNotFoundException | XmlPullParserException | IOException ignored) {
+        } catch (PackageManager.NameNotFoundException | XmlPullParserException | IOException
+                | RuntimeException e) {
+            Log.w(TAG, "Failed to read icon pack " + packPackage, e);
             return false;
         }
     }
@@ -200,7 +203,10 @@ public class IconPackManager extends BroadcastReceiver {
                 if (data.hasMasking()) {
                     return new IconResolverMasked(mContext, data, pack.getAi(), key.hashCode());
                 }
-            } catch (PackageManager.NameNotFoundException | XmlPullParserException | IOException ignored) {
+            } catch (PackageManager.NameNotFoundException | XmlPullParserException | IOException
+                    | RuntimeException e) {
+                // A broken or half-updated pack falls back to the default icon.
+                Log.w(TAG, "Failed to resolve " + key + " in icon pack " + packPackage, e);
             }
         } else if (!packPackage.isEmpty()) {
             // The provider is not available, save for next time.
@@ -214,7 +220,8 @@ public class IconPackManager extends BroadcastReceiver {
         if (pack == null) return java.util.Collections.emptyList();
         try {
             return pack.getAllIconEntries(mContext.getPackageManager());
-        } catch (PackageManager.NameNotFoundException | XmlPullParserException | IOException e) {
+        } catch (PackageManager.NameNotFoundException | XmlPullParserException | IOException
+                | RuntimeException e) {
             Log.e(TAG, "Failed to enumerate icons in pack " + packPackage, e);
             return java.util.Collections.emptyList();
         }

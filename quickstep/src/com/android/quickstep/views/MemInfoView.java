@@ -18,7 +18,7 @@
 package com.android.quickstep.views;
 
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
-import static com.android.launcher3.util.Executors.MODEL_EXECUTOR;
+import static com.android.launcher3.util.Executors.ORDERED_BG_EXECUTOR;
 
 import android.app.ActivityManager;
 import android.content.Context;
@@ -242,7 +242,7 @@ public class MemInfoView extends TextView implements Insettable {
 
     private void startMemoryMonitoring() {
         if (mHandler == null) {
-            mHandler = MODEL_EXECUTOR.getHandler();
+            mHandler = ORDERED_BG_EXECUTOR.getHandler();
             mHandler.post(mWorker);
         }
     }

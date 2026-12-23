@@ -485,7 +485,7 @@ public class TaskbarManagerImpl implements DisplayDecorationListener {
 
         mOnTaskBarChangeListener = c -> {
             Toast.makeText(mBaseContext, R.string.restarting_launcher_changes, Toast.LENGTH_SHORT).show();
-            Utilities.restart();
+            Utilities.restart(mBaseContext);
         };
 
         // Set up primary display.

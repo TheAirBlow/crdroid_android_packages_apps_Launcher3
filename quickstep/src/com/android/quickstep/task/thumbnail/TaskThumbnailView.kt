@@ -248,8 +248,9 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
         } else {
             R.drawable.ic_recent_camera_locked
         }
-        thumbnailView.setImageResource(icon)
+        // Scale type first: FixedSizeImageView skips the relayout that would apply it later.
         thumbnailView.scaleType = ImageView.ScaleType.CENTER
+        thumbnailView.setImageResource(icon)
         thumbnailView.isInvisible = false
         drawBackground(context.getColor(R.color.recent_app_locked_bg_color))
     }
